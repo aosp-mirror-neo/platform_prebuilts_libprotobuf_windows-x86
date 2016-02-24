@@ -9,9 +9,9 @@
 
 PROJ=libprotobuf
 VER=2.6.1
-MSVS=2013
+MSVS=2015
 
-source $(dirname "$0")/build-common.sh build-common.sh
+source "$(dirname "${BASH_SOURCE[0]}")/build-common.sh" "$@"
 
 BASE=${PROJ#lib}-$VER
 TGZ=v${VER}.tar.gz
@@ -20,6 +20,7 @@ curl -L https://github.com/google/protobuf/archive/$TGZ -o $TGZ
 
 tar xzf $TGZ || cat $TGZ # if this fails, we're probably getting an http error
 cd $BASE
+patch -p1 <"$SCRIPT_DIR/protobuf.patches"
 ./autogen.sh
 
 case "$OS" in
@@ -27,8 +28,8 @@ case "$OS" in
 		cd vsprojects
 		sed -i 's/\(IntermediateDirectory=\)".*"/\1"$(OutDir)$(ProjectName)"/' *.vcproj
 		devenv protobuf.sln /Upgrade
-		devenv protobuf.sln /Build Debug
-		devenv protobuf.sln /Build Release
+		CL=/D_SILENCE_STDEXT_HASH_DEPRECATION_WARNINGS devenv protobuf.sln /Build Debug
+		CL=/D_SILENCE_STDEXT_HASH_DEPRECATION_WARNINGS devenv protobuf.sln /Build Release
 		mkdir -p $INSTALL/Debug $INSTALL/Release
 		cp -a Debug/*.* $INSTALL/Debug
 		cp -a Release/*.* $INSTALL/Release
@@ -62,4 +63,4 @@ case "$OS" in
 		;;
 esac
 
-commit_and_push
+finalize_build
